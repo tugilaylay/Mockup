@@ -98,8 +98,14 @@
 
   /* slider */
   .slider{display:flex;flex-direction:column;gap:5px;margin-bottom:14px}
-  .slider .top{display:flex;justify-content:space-between;align-items:baseline}
+  .slider .top{display:flex;justify-content:space-between;align-items:center}
   .slider .val{font-family:var(--mono);font-size:12px;font-weight:600;color:var(--spot)}
+  .valnum{font-family:var(--mono);font-size:12px;font-weight:600;color:var(--spot);
+    width:52px;text-align:right;border:1.5px solid var(--paper2);border-radius:6px;
+    padding:3px 6px;background:#fff;-moz-appearance:textfield}
+  .valnum:focus{outline:none;border-color:var(--spot)}
+  .valnum::-webkit-outer-spin-button,.valnum::-webkit-inner-spin-button{
+    -webkit-appearance:none;margin:0}
   input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:4px;
     background:var(--paper2);border-radius:3px;outline:none}
   input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;
@@ -166,31 +172,39 @@
       <div class="group">
         <h2>Gerçekçilik <span>2</span></h2>
         <div class="slider">
-          <div class="top"><label class="field" style="margin:0">Kumaş bükümü</label><span class="val" id="warpVal">18</span></div>
+          <div class="top"><label class="field" style="margin:0">Kumaş bükümü</label><input class="valnum" type="number" id="warpVal" min="0" max="60" value="18"></div>
           <input type="range" id="warp" min="0" max="60" value="18">
         </div>
         <div class="slider">
-          <div class="top"><label class="field" style="margin:0">Gölge karışımı</label><span class="val" id="shadeVal">70</span></div>
-          <input type="range" id="shade" min="0" max="100" value="70">
+          <div class="top"><label class="field" style="margin:0">Gölge karışımı</label><input class="valnum" type="number" id="shadeVal" min="0" max="100" value="45"></div>
+          <input type="range" id="shade" min="0" max="100" value="45">
         </div>
         <div class="slider">
-          <div class="top"><label class="field" style="margin:0">Mürekkep yoğunluğu</label><span class="val" id="inkVal">100</span></div>
+          <div class="top"><label class="field" style="margin:0">Mürekkep yoğunluğu</label><input class="valnum" type="number" id="inkVal" min="30" max="100" value="100"></div>
           <input type="range" id="ink" min="30" max="100" value="100">
         </div>
         <div class="slider">
-          <div class="top"><label class="field" style="margin:0">Kumaş dokusu</label><span class="val" id="grainVal">22</span></div>
-          <input type="range" id="grain" min="0" max="60" value="22">
+          <div class="top"><label class="field" style="margin:0">Kumaş dokusu</label><input class="valnum" type="number" id="grainVal" min="0" max="60" value="14"></div>
+          <input type="range" id="grain" min="0" max="60" value="14">
         </div>
       </div>
 
       <div class="group">
         <h2>Yerleşim <span>3</span></h2>
         <div class="slider">
-          <div class="top"><label class="field" style="margin:0">Boyut</label><span class="val" id="scaleVal">100</span></div>
+          <div class="top"><label class="field" style="margin:0">Yatay konum %</label><input class="valnum" type="number" id="posXVal" min="0" max="100" value="50"></div>
+          <input type="range" id="posX" min="0" max="100" value="50">
+        </div>
+        <div class="slider">
+          <div class="top"><label class="field" style="margin:0">Dikey konum %</label><input class="valnum" type="number" id="posYVal" min="0" max="100" value="46"></div>
+          <input type="range" id="posY" min="0" max="100" value="46">
+        </div>
+        <div class="slider">
+          <div class="top"><label class="field" style="margin:0">Boyut</label><input class="valnum" type="number" id="scaleVal" min="15" max="160" value="100"></div>
           <input type="range" id="scale" min="15" max="160" value="100">
         </div>
         <div class="slider">
-          <div class="top"><label class="field" style="margin:0">Döndür</label><span class="val" id="rotVal">0°</span></div>
+          <div class="top"><label class="field" style="margin:0">Döndür</label><input class="valnum" type="number" id="rotVal" min="-45" max="45" value="0"></div>
           <input type="range" id="rot" min="-45" max="45" value="0">
         </div>
       </div>
@@ -235,7 +249,7 @@ const P = {                       // durum
   baseFull:null,                  // tam çözünürlük (dışa aktarım için)
   design:null,                    // Image
   place:{x:0.5,y:0.46,scale:1,rot:0},  // oransal konum (0..1)
-  warp:18, shade:70, ink:100, grain:22,
+  warp:18, shade:45, ink:100, grain:14,
   wipe:0,                         // 0..1 (0=kapalı)
   color:'#f4f0e8'
 };
@@ -266,13 +280,13 @@ function makeTee(color){
   x.globalCompositeOperation='multiply';
   for(const [fx,fy,fr] of folds){
     let rg=x.createRadialGradient(fx,fy,0,fx,fy,fr);
-    rg.addColorStop(0,'rgba(0,0,0,.22)'); rg.addColorStop(1,'rgba(0,0,0,0)');
+    rg.addColorStop(0,'rgba(0,0,0,.11)'); rg.addColorStop(1,'rgba(0,0,0,0)');
     x.fillStyle=rg; x.beginPath(); x.ellipse(fx,fy,fr,fr*1.7,0,0,7); x.fill();
   }
   x.globalCompositeOperation='screen';
   for(const [fx,fy,fr] of [[430,650,50],[590,700,40],[500,400,60]]){
     let rg=x.createRadialGradient(fx,fy,0,fx,fy,fr);
-    rg.addColorStop(0,'rgba(255,255,255,.14)'); rg.addColorStop(1,'rgba(255,255,255,0)');
+    rg.addColorStop(0,'rgba(255,255,255,.07)'); rg.addColorStop(1,'rgba(255,255,255,0)');
     x.fillStyle=rg; x.beginPath(); x.ellipse(fx,fy,fr,fr*1.6,0,0,7); x.fill();
   }
   // yaka gölgesi
@@ -303,8 +317,32 @@ function setBase(srcCanvasOrImg){
   render();
 }
 
-/* ── ÇEKİRDEK: tasarımı temel görsele gerçekçi bindir ─────────────
-   flat=true ise düz yapıştırır (önce/sonra karşılaştırması için).      */
+/* yumuşak kutu-bulanıklaştırma: kıvrım/gölge geçişlerini yumuşatır,
+   lekeli/bloklu görünümü önler (ayrılabilir, O(n), hız kaybı yok) */
+function boxBlur(src,w,h,radius){
+  if(radius<=0) return src;
+  const tmp=new Float32Array(w*h), out=new Float32Array(w*h);
+  const win=radius*2+1;
+  for(let y=0;y<h;y++){
+    const row=y*w; let acc=0;
+    for(let x=-radius;x<=radius;x++) acc+=src[row+Math.max(0,Math.min(w-1,x))];
+    for(let x=0;x<w;x++){
+      tmp[row+x]=acc/win;
+      const add=Math.max(0,Math.min(w-1,x+radius+1)), rem=Math.max(0,Math.min(w-1,x-radius));
+      acc += src[row+add]-src[row+rem];
+    }
+  }
+  for(let x=0;x<w;x++){
+    let acc=0;
+    for(let y=-radius;y<=radius;y++) acc+=tmp[Math.max(0,Math.min(h-1,y))*w+x];
+    for(let y=0;y<h;y++){
+      out[y*w+x]=acc/win;
+      const add=Math.max(0,Math.min(h-1,y+radius+1)), rem=Math.max(0,Math.min(h-1,y-radius));
+      acc += tmp[add*w+x]-tmp[rem*w+x];
+    }
+  }
+  return out;
+}
 function composite(baseCanvas, outW, outH, flat){
   const bx = baseCanvas.getContext('2d',{willReadFrequently:true});
   const baseData = bx.getImageData(0,0,outW,outH);
@@ -336,6 +374,8 @@ function composite(baseCanvas, outW, outH, flat){
     if(ld[p+3]>10){ sum+=l; cnt++; }
   }
   const mean = cnt? sum/cnt : 0.6;
+  // yumuşatılmış luma: sert kıvrım kenarlarını yumuşak geçişe çevirir
+  const lumaSm = flat ? luma : boxBlur(luma, outW, outH, 4);
 
   // çıktı (temelin kopyası)
   const out=new Uint8ClampedArray(bd);
@@ -349,8 +389,8 @@ function composite(baseCanvas, outW, outH, flat){
       // yer değiştirme: kumaş parlaklık gradyanı boyunca kaydır
       let sx=x, sy=y;
       if(warpK>0){
-        const gx=luma[i+1]-luma[i-1];
-        const gy=luma[i+outW]-luma[i-outW];
+        const gx=lumaSm[i+1]-lumaSm[i-1];
+        const gy=lumaSm[i+outW]-lumaSm[i-outW];
         sx = x - gx*warpK*4; sy = y - gy*warpK*4;
       }
       // tasarım örnekle (en yakın komşu — hız)
@@ -360,9 +400,10 @@ function composite(baseCanvas, outW, outH, flat){
       const a=ld[lp+3]/255;
       if(a<0.004) continue;
 
-      // gölge/ışık faktörü: kumaş kıvrımları mürekkebi modüle etsin
+      // gölge/ışık faktörü: kumaş kıvrımları mürekkebi HAFİFÇE modüle etsin
+      // (dar aralık: aşırı koyu/açık leke oluşmasın, sadece ince doku hissi versin)
       let f=1;
-      if(shadeK>0){ f = 1 + (luma[i]/mean - 1)*shadeK; f=Math.max(0.25,Math.min(1.7,f)); }
+      if(shadeK>0){ f = 1 + (lumaSm[i]/mean - 1)*shadeK*0.55; f=Math.max(0.62,Math.min(1.32,f)); }
       // doku: hafif pamuk gren gürültüsü
       let n=1;
       if(grainK>0){ n = 1 - (( (x*13+y*7)%5 )/5 - 0.4)*grainK*0.5; }
@@ -417,22 +458,39 @@ stage.addEventListener('pointermove',e=>{
   const c=stageXY(e);
   P.place.x=Math.max(0,Math.min(1,drag.ox+(c.x-drag.x)));
   P.place.y=Math.max(0,Math.min(1,drag.oy+(c.y-drag.y)));
+  syncPosInputs();
   render();
 });
 stage.addEventListener('pointerup',e=>{drag=null});
 stage.addEventListener('pointercancel',e=>{drag=null});
 
-/* ── kontroller ──────────────────────────────────────────────────── */
-function bind(id,key,fmt,after){
-  const el=document.getElementById(id), out=document.getElementById(id+'Val');
-  el.addEventListener('input',()=>{
-    P[key]=+el.value; if(out) out.textContent=fmt?fmt(el.value):el.value;
-    (after||render)();
+/* ── kontroller: sürgü <-> sayı kutusu çift yönlü senkron ─────────── */
+function bindPair(sliderId,onChange){
+  const el=document.getElementById(sliderId), num=document.getElementById(sliderId+'Val');
+  const push=v=>{ el.value=v; num.value=v; onChange(+v); render(); };
+  el.addEventListener('input',()=>push(el.value));
+  num.addEventListener('input',()=>{
+    let v=+num.value;
+    if(isNaN(v)) return;
+    v=Math.max(+el.min,Math.min(+el.max,v));
+    push(v);
   });
 }
-bind('warp','warp'); bind('shade','shade'); bind('ink','ink'); bind('grain','grain');
-bind('scale','x',v=>v,()=>{P.place.scale=+document.getElementById('scale').value/100;render();});
-bind('rot','x',v=>v+'°',()=>{P.place.rot=+document.getElementById('rot').value;render();});
+bindPair('warp', v=>P.warp=v);
+bindPair('shade',v=>P.shade=v);
+bindPair('ink',  v=>P.ink=v);
+bindPair('grain',v=>P.grain=v);
+bindPair('scale',v=>P.place.scale=v/100);
+bindPair('rot',  v=>P.place.rot=v);
+bindPair('posX', v=>P.place.x=v/100);
+bindPair('posY', v=>P.place.y=v/100);
+
+function syncPosInputs(){
+  document.getElementById('posX').value=Math.round(P.place.x*100);
+  document.getElementById('posXVal').value=Math.round(P.place.x*100);
+  document.getElementById('posY').value=Math.round(P.place.y*100);
+  document.getElementById('posYVal').value=Math.round(P.place.y*100);
+}
 document.getElementById('wipe').addEventListener('input',e=>{
   P.wipe=+e.target.value/100;
   document.getElementById('wipeVal').textContent = P.wipe>0? Math.round(P.wipe*100)+'%':'kapalı';
@@ -480,8 +538,9 @@ designInput.addEventListener('change',e=>{
 
 function resetPlacement(){
   P.place={x:0.5,y:0.46,scale:1,rot:0};
-  document.getElementById('scale').value=100; document.getElementById('scaleVal').textContent='100';
-  document.getElementById('rot').value=0; document.getElementById('rotVal').textContent='0°';
+  document.getElementById('scale').value=100; document.getElementById('scaleVal').value=100;
+  document.getElementById('rot').value=0; document.getElementById('rotVal').value=0;
+  syncPosInputs();
   render();
 }
 
@@ -505,4 +564,3 @@ setBase(makeTee('#f4f0e8'));
 </script>
 </body>
 </html>
-

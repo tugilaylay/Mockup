@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>TRUEFOLD · baskı atölyesi</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600&display=swap');
+
+  :root{
+    --ink:#17161a;          /* mürekkep siyahı — atölye tezgâhı */
+    --ink2:#22212a;
+    --paper:#f4f0e8;        /* kumaş beyazı */
+    --paper2:#e9e3d6;
+    --line:#39373f;
+    --spot:#2340c9;         /* rizograf mavisi — vurgu */
+    --spot-ink:#dfe4ff;
+    --thread:#ff5a3c;       /* iplik turuncusu — sadece "bas" için */
+    --muted:#8b8794;
+    --ok:#3ac07a;
+    --disp:'Bricolage Grotesque',system-ui,sans-serif;
+    --body:'Inter',system-ui,sans-serif;
+    --mono:'IBM Plex Mono',monospace;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{
+    background:var(--ink);color:var(--paper);font-family:var(--body);
+    -webkit-font-smoothing:antialiased;line-height:1.4;
+    min-height:100dvh;
+  }
+  .wrap{max-width:1180px;margin:0 auto;padding:18px 16px 60px}
+
+  /* ── başlık ── */
+  header{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;
+    border-bottom:1px solid var(--line);padding-bottom:14px;margin-bottom:18px}
+  .brand{font-family:var(--disp);font-weight:800;font-size:clamp(26px,6vw,40px);
+    letter-spacing:-.02em;line-height:.95}
+  .brand em{font-style:normal;color:var(--spot);
+    -webkit-text-stroke:0;text-shadow:0 0 0 var(--spot)}
+  .tag{font-family:var(--mono);font-size:11px;color:var(--muted);
+    text-transform:uppercase;letter-spacing:.18em}
+  .credit{margin-left:auto;font-family:var(--mono);font-size:11px;color:var(--muted)}
+
+  /* ── yerleşim ── */
+  .studio{display:grid;grid-template-columns:1fr;gap:18px}
+  @media(min-width:860px){.studio{grid-template-columns:1fr 320px}}
+
+  /* ── tezgâh (kanvas) ── */
+  .stage{position:relative;background:
+      repeating-conic-gradient(var(--ink2) 0% 25%, #1c1b22 0% 50%) 0/26px 26px;
+    border:1px solid var(--line);border-radius:14px;overflow:hidden;
+    aspect-ratio:1/1;touch-action:none;user-select:none;-webkit-user-select:none}
+  .stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+  #hint{position:absolute;left:12px;bottom:12px;font-family:var(--mono);
+    font-size:11px;color:var(--paper);background:rgba(23,22,26,.72);
+    padding:6px 9px;border-radius:7px;backdrop-filter:blur(3px);pointer-events:none;
+    border:1px solid var(--line)}
+  /* önce/sonra sürgü çizgisi */
+  #wipeline{position:absolute;top:0;bottom:0;width:2px;background:var(--thread);
+    pointer-events:none;box-shadow:0 0 12px rgba(255,90,60,.6);display:none}
+  #wipeline::before,#wipeline::after{content:"";position:absolute;left:50%;
+    transform:translateX(-50%);width:34px;height:22px;background:var(--thread);
+    border-radius:4px}
+  #wipeline::before{top:8px}
+  #wipeline .lbl{position:absolute;top:8px;left:50%;transform:translateX(-50%);
+    font-family:var(--mono);font-size:9px;color:var(--ink);font-weight:700;
+    width:34px;text-align:center;line-height:22px}
+
+  /* ── kontrol paneli ── */
+  .panel{background:var(--paper);color:var(--ink);border-radius:14px;padding:16px}
+  .panel h2{font-family:var(--disp);font-weight:800;font-size:13px;
+    text-transform:uppercase;letter-spacing:.04em;margin-bottom:10px;
+    display:flex;align-items:center;gap:8px}
+  .panel h2 span{font-family:var(--mono);font-size:10px;color:#fff;background:var(--ink);
+    padding:2px 6px;border-radius:5px;font-weight:500}
+  .group{border-top:1px solid var(--paper2);padding-top:14px;margin-top:14px}
+  .group:first-of-type{border-top:0;padding-top:0;margin-top:0}
+
+  label.field{display:block;font-family:var(--mono);font-size:10px;
+    text-transform:uppercase;letter-spacing:.12em;color:#6b6659;margin-bottom:6px}
+  .row{display:flex;gap:8px;align-items:center;margin-bottom:12px}
+  .row:last-child{margin-bottom:0}
+
+  .btn{font-family:var(--disp);font-weight:600;font-size:14px;border:0;cursor:pointer;
+    background:var(--ink);color:var(--paper);padding:11px 14px;border-radius:9px;
+    width:100%;transition:transform .08s ease, background .15s ease;letter-spacing:-.01em}
+  .btn:hover{background:#000}
+  .btn:active{transform:translateY(1px)}
+  .btn.press{background:var(--thread);color:var(--ink)}
+  .btn.press:hover{background:#ff4526}
+  .btn.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--ink)}
+  .btn.ghost:hover{background:var(--ink);color:var(--paper)}
+  .btn.spot{background:var(--spot);color:#fff}
+  .btn.spot:hover{background:#1a33a8}
+
+  input[type=file]{display:none}
+
+  /* slider */
+  .slider{display:flex;flex-direction:column;gap:5px;margin-bottom:14px}
+  .slider .top{display:flex;justify-content:space-between;align-items:baseline}
+  .slider .val{font-family:var(--mono);font-size:12px;font-weight:600;color:var(--spot)}
+  input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:4px;
+    background:var(--paper2);border-radius:3px;outline:none}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;
+    width:20px;height:20px;border-radius:50%;background:var(--ink);cursor:pointer;
+    border:3px solid var(--paper);box-shadow:0 0 0 1px var(--ink)}
+  input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;
+    background:var(--ink);cursor:pointer;border:3px solid var(--paper)}
+  input[type=range].wipe::-webkit-slider-thumb{background:var(--thread);box-shadow:0 0 0 1px var(--thread)}
+
+  /* renk kutucukları */
+  .swatches{display:flex;gap:7px;flex-wrap:wrap}
+  .sw{width:30px;height:30px;border-radius:7px;cursor:pointer;border:2px solid transparent;
+    box-shadow:inset 0 0 0 1px rgba(0,0,0,.12)}
+  .sw.on{border-color:var(--spot)}
+
+  .note{font-family:var(--mono);font-size:10px;line-height:1.5;color:#6b6659;
+    background:var(--paper2);padding:9px 10px;border-radius:8px;margin-top:12px}
+  .note b{color:var(--thread)}
+
+  .minigrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <div class="brand">TRUE<em>FOLD</em></div>
+      <div class="tag">baskı atölyesi · print realism studio</div>
+    </div>
+    <div class="credit">by tugilaylay</div>
+  </header>
+
+  <div class="studio">
+    <!-- TEZGÂH -->
+    <div>
+      <div class="stage" id="stage">
+        <canvas id="cv"></canvas>
+        <div id="wipeline"><div class="lbl">BAS</div></div>
+        <div id="hint">Tasarımı sürükle · köşeden ölçekle</div>
+      </div>
+      <div class="slider" style="margin-top:14px">
+        <div class="top">
+          <label class="field" style="margin:0">Önce / Sonra — kanıt sürgüsü</label>
+          <span class="val" id="wipeVal">kapalı</span>
+        </div>
+        <input type="range" class="wipe" id="wipe" min="0" max="100" value="0">
+      </div>
+    </div>
+
+    <!-- PANEL -->
+    <div class="panel">
+      <h2>Malzeme <span>1</span></h2>
+      <div class="group" style="border:0;padding:0;margin:0">
+        <div class="row">
+          <button class="btn ghost" onclick="baseInput.click()">Kumaş fotoğrafı yükle</button>
+        </div>
+        <label class="field">veya örnek tişört rengi</label>
+        <div class="swatches" id="swatches"></div>
+        <div class="row" style="margin-top:12px">
+          <button class="btn spot" onclick="designInput.click()">Tasarım (PNG) yükle</button>
+        </div>
+      </div>
+
+      <div class="group">
+        <h2>Gerçekçilik <span>2</span></h2>
+        <div class="slider">
+          <div class="top"><label class="field" style="margin:0">Kumaş bükümü</label><span class="val" id="warpVal">18</span></div>
+          <input type="range" id="warp" min="0" max="60" value="18">
+        </div>
+        <div class="slider">
+          <div class="top"><label class="field" style="margin:0">Gölge karışımı</label><span class="val" id="shadeVal">70</span></div>
+          <input type="range" id="shade" min="0" max="100" value="70">
+        </div>
+        <div class="slider">
+          <div class="top"><label class="field" style="margin:0">Mürekkep yoğunluğu</label><span class="val" id="inkVal">100</span></div>
+          <input type="range" id="ink" min="30" max="100" value="100">
+        </div>
+        <div class="slider">
+          <div class="top"><label class="field" style="margin:0">Kumaş dokusu</label><span class="val" id="grainVal">22</span></div>
+          <input type="range" id="grain" min="0" max="60" value="22">
+        </div>
+      </div>
+
+      <div class="group">
+        <h2>Yerleşim <span>3</span></h2>
+        <div class="slider">
+          <div class="top"><label class="field" style="margin:0">Boyut</label><span class="val" id="scaleVal">100</span></div>
+          <input type="range" id="scale" min="15" max="160" value="100">
+        </div>
+        <div class="slider">
+          <div class="top"><label class="field" style="margin:0">Döndür</label><span class="val" id="rotVal">0°</span></div>
+          <input type="range" id="rot" min="-45" max="45" value="0">
+        </div>
+      </div>
+
+      <div class="group">
+        <h2>Çıktı <span>4</span></h2>
+        <div class="minigrid">
+          <button class="btn press" onclick="exportPNG()">BAS · indir</button>
+          <button class="btn ghost" onclick="resetPlacement()">Sıfırla</button>
+        </div>
+        <div class="note">
+          <b>Önemli:</b> Etsy'de satacağın gerçek mockup'lar için ticari kullanım
+          hakkın olan kumaş fotoğrafları yükle. Örnek tişört sadece motoru denemek içindir.
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- gizli girişler -->
+<input type="file" id="baseInput" accept="image/*">
+<input type="file" id="designInput" accept="image/png,image/*">
+
+<script>
+"use strict";
+/* ═══════════════════════════════════════════════════════════════════
+   TRUEFOLD — tarayıcı tabanlı gerçekçi baskı motoru
+   Fark: tasarımı düz yapıştırmaz — kumaşın parlaklığından bir
+   yer-değiştirme (displacement) alanı çıkarıp baskıyı kıvrımlara büker,
+   sonra gölgeleri altından geçirir (shading). "Yapıştırılmış" değil,
+   "basılmış" görünür. Her şey istemci tarafında, sunucu yok.
+   ═══════════════════════════════════════════════════════════════════ */
+
+const cv = document.getElementById('cv');
+const ctx = cv.getContext('2d', {willReadFrequently:true});
+const stage = document.getElementById('stage');
+const wipeline = document.getElementById('wipeline');
+const hint = document.getElementById('hint');
+
+const P = {                       // durum
+  base:null,                      // {canvas, w, h}  çalışma çözünürlüğü
+  baseFull:null,                  // tam çözünürlük (dışa aktarım için)
+  design:null,                    // Image
+  place:{x:0.5,y:0.46,scale:1,rot:0},  // oransal konum (0..1)
+  warp:18, shade:70, ink:100, grain:22,
+  wipe:0,                         // 0..1 (0=kapalı)
+  color:'#f4f0e8'
+};
+
+const MAXW = 1100;                // canlı önizleme tavanı (telefon için)
+
+/* ── örnek tişört: prosedürel katlanmış pamuklu ──────────────────── */
+function makeTee(color){
+  const w=1000,h=1000, c=document.createElement('canvas'); c.width=w;c.height=h;
+  const x=c.getContext('2d');
+  x.fillStyle='#0d0d10'; x.fillRect(0,0,w,h);  // arka fon (koyu, ürün öne çıksın)
+  // gövde silüeti
+  x.save();
+  x.beginPath();
+  x.moveTo(300,250); x.lineTo(400,180); x.quadraticCurveTo(500,150,600,180);
+  x.lineTo(700,250); x.lineTo(820,330); x.lineTo(760,430); x.lineTo(690,380);
+  x.lineTo(690,860); x.quadraticCurveTo(500,900,310,860); x.lineTo(310,380);
+  x.lineTo(240,430); x.lineTo(180,330); x.closePath();
+  x.fillStyle=color; x.fill();
+  x.clip();
+  // ana gövde ışığı
+  let g=x.createLinearGradient(180,0,820,0);
+  g.addColorStop(0,'rgba(0,0,0,.28)'); g.addColorStop(.5,'rgba(255,255,255,.10)');
+  g.addColorStop(1,'rgba(0,0,0,.28)');
+  x.fillStyle=g; x.fillRect(0,0,w,h);
+  // yumuşak kıvrımlar (displacement bunları yakalar)
+  const folds=[[380,760,60],[560,820,80],[470,500,120],[640,600,50],[360,560,70]];
+  x.globalCompositeOperation='multiply';
+  for(const [fx,fy,fr] of folds){
+    let rg=x.createRadialGradient(fx,fy,0,fx,fy,fr);
+    rg.addColorStop(0,'rgba(0,0,0,.22)'); rg.addColorStop(1,'rgba(0,0,0,0)');
+    x.fillStyle=rg; x.beginPath(); x.ellipse(fx,fy,fr,fr*1.7,0,0,7); x.fill();
+  }
+  x.globalCompositeOperation='screen';
+  for(const [fx,fy,fr] of [[430,650,50],[590,700,40],[500,400,60]]){
+    let rg=x.createRadialGradient(fx,fy,0,fx,fy,fr);
+    rg.addColorStop(0,'rgba(255,255,255,.14)'); rg.addColorStop(1,'rgba(255,255,255,0)');
+    x.fillStyle=rg; x.beginPath(); x.ellipse(fx,fy,fr,fr*1.6,0,0,7); x.fill();
+  }
+  // yaka gölgesi
+  x.globalCompositeOperation='multiply';
+  let ng=x.createRadialGradient(500,215,10,500,215,90);
+  ng.addColorStop(0,'rgba(0,0,0,.35)'); ng.addColorStop(1,'rgba(0,0,0,0)');
+  x.fillStyle=ng; x.beginPath(); x.ellipse(500,205,95,45,0,0,7); x.fill();
+  x.restore();
+  return c;
+}
+
+/* ── temel görseli çalışma çözünürlüğüne indir ───────────────────── */
+function setBase(srcCanvasOrImg){
+  const sw = srcCanvasOrImg.width || srcCanvasOrImg.naturalWidth;
+  const sh = srcCanvasOrImg.height || srcCanvasOrImg.naturalHeight;
+  // tam çözünürlük sakla
+  const full=document.createElement('canvas'); full.width=sw; full.height=sh;
+  full.getContext('2d').drawImage(srcCanvasOrImg,0,0);
+  P.baseFull=full;
+  // önizleme
+  const sc = Math.min(1, MAXW/Math.max(sw,sh));
+  const w=Math.round(sw*sc), h=Math.round(sh*sc);
+  const c=document.createElement('canvas'); c.width=w; c.height=h;
+  c.getContext('2d').drawImage(srcCanvasOrImg,0,0,w,h);
+  P.base={canvas:c,w,h};
+  cv.width=w; cv.height=h;
+  stage.style.aspectRatio = (w/h).toFixed(4);
+  render();
+}
+
+/* ── ÇEKİRDEK: tasarımı temel görsele gerçekçi bindir ─────────────
+   flat=true ise düz yapıştırır (önce/sonra karşılaştırması için).      */
+function composite(baseCanvas, outW, outH, flat){
+  const bx = baseCanvas.getContext('2d',{willReadFrequently:true});
+  const baseData = bx.getImageData(0,0,outW,outH);
+  const bd = baseData.data;
+
+  // 1) tasarım katmanı — dönüştürülmüş
+  const layer=document.createElement('canvas'); layer.width=outW; layer.height=outH;
+  const lx=layer.getContext('2d',{willReadFrequently:true});
+  if(P.design){
+    const base=Math.min(outW,outH);
+    const dw=P.design.naturalWidth, dh=P.design.naturalHeight;
+    const fit=(base*0.42)/Math.max(dw,dh)*P.place.scale;
+    lx.save();
+    lx.translate(P.place.x*outW, P.place.y*outH);
+    lx.rotate(P.place.rot*Math.PI/180);
+    lx.globalAlpha = P.ink/100;
+    lx.drawImage(P.design, -dw*fit/2, -dh*fit/2, dw*fit, dh*fit);
+    lx.restore();
+  }
+  const layerData=lx.getImageData(0,0,outW,outH);
+  const ld=layerData.data;
+
+  // parlaklık (luma) haritası + ortalama (baskı bölgesinde)
+  const luma=new Float32Array(outW*outH);
+  let sum=0,cnt=0;
+  for(let i=0,p=0;i<luma.length;i++,p+=4){
+    const l=(bd[p]*0.299+bd[p+1]*0.587+bd[p+2]*0.114)/255;
+    luma[i]=l;
+    if(ld[p+3]>10){ sum+=l; cnt++; }
+  }
+  const mean = cnt? sum/cnt : 0.6;
+
+  // çıktı (temelin kopyası)
+  const out=new Uint8ClampedArray(bd);
+  const warpK = flat?0 : P.warp*0.9;      // yer değiştirme gücü (px)
+  const shadeK = flat?0 : P.shade/100;    // gölge karışımı
+  const grainK = flat?0 : P.grain/100;
+
+  for(let y=1;y<outH-1;y++){
+    for(let x=1;x<outW-1;x++){
+      const i=y*outW+x, p=i*4;
+      // yer değiştirme: kumaş parlaklık gradyanı boyunca kaydır
+      let sx=x, sy=y;
+      if(warpK>0){
+        const gx=luma[i+1]-luma[i-1];
+        const gy=luma[i+outW]-luma[i-outW];
+        sx = x - gx*warpK*4; sy = y - gy*warpK*4;
+      }
+      // tasarım örnekle (en yakın komşu — hız)
+      const ix=Math.max(0,Math.min(outW-1,Math.round(sx)));
+      const iy=Math.max(0,Math.min(outH-1,Math.round(sy)));
+      const lp=(iy*outW+ix)*4;
+      const a=ld[lp+3]/255;
+      if(a<0.004) continue;
+
+      // gölge/ışık faktörü: kumaş kıvrımları mürekkebi modüle etsin
+      let f=1;
+      if(shadeK>0){ f = 1 + (luma[i]/mean - 1)*shadeK; f=Math.max(0.25,Math.min(1.7,f)); }
+      // doku: hafif pamuk gren gürültüsü
+      let n=1;
+      if(grainK>0){ n = 1 - (( (x*13+y*7)%5 )/5 - 0.4)*grainK*0.5; }
+
+      const r=ld[lp]*f*n, g=ld[lp+1]*f*n, b=ld[lp+2]*f*n;
+      out[p]   = out[p]*(1-a)   + r*a;
+      out[p+1] = out[p+1]*(1-a) + g*a;
+      out[p+2] = out[p+2]*(1-a) + b*a;
+    }
+  }
+  return new ImageData(out,outW,outH);
+}
+
+/* ── çiz (önizleme + önce/sonra sürgüsü) ─────────────────────────── */
+let raf=null;
+function render(){
+  if(!P.base) return;
+  if(raf) cancelAnimationFrame(raf);
+  raf=requestAnimationFrame(()=>{
+    // renkli örnek tişört ise yeniden üret
+    const w=P.base.w,h=P.base.h;
+    const real = composite(P.base.canvas,w,h,false);
+    ctx.putImageData(real,0,0);
+    // sürgü açıksa: solunda düz yapıştırma göster
+    if(P.wipe>0){
+      const flat = composite(P.base.canvas,w,h,true);
+      const cutX = Math.round(P.wipe*w);
+      // sadece sol dilimi flat ile ez
+      ctx.putImageData(flat,0,0,0,0,cutX,h);
+      wipeline.style.display='block';
+      wipeline.style.left=(P.wipe*100)+'%';
+    } else {
+      wipeline.style.display='none';
+    }
+  });
+}
+
+/* ── etkileşim: sürükle & ölçek ──────────────────────────────────── */
+let drag=null;
+function stageXY(e){
+  const r=stage.getBoundingClientRect();
+  const t=e.touches?e.touches[0]:e;
+  return {x:(t.clientX-r.left)/r.width, y:(t.clientY-r.top)/r.height};
+}
+stage.addEventListener('pointerdown',e=>{
+  if(!P.design) return;
+  drag=stageXY(e); drag.ox=P.place.x; drag.oy=P.place.y;
+  stage.setPointerCapture(e.pointerId); hint.style.display='none';
+});
+stage.addEventListener('pointermove',e=>{
+  if(!drag) return;
+  const c=stageXY(e);
+  P.place.x=Math.max(0,Math.min(1,drag.ox+(c.x-drag.x)));
+  P.place.y=Math.max(0,Math.min(1,drag.oy+(c.y-drag.y)));
+  render();
+});
+stage.addEventListener('pointerup',e=>{drag=null});
+stage.addEventListener('pointercancel',e=>{drag=null});
+
+/* ── kontroller ──────────────────────────────────────────────────── */
+function bind(id,key,fmt,after){
+  const el=document.getElementById(id), out=document.getElementById(id+'Val');
+  el.addEventListener('input',()=>{
+    P[key]=+el.value; if(out) out.textContent=fmt?fmt(el.value):el.value;
+    (after||render)();
+  });
+}
+bind('warp','warp'); bind('shade','shade'); bind('ink','ink'); bind('grain','grain');
+bind('scale','x',v=>v,()=>{P.place.scale=+document.getElementById('scale').value/100;render();});
+bind('rot','x',v=>v+'°',()=>{P.place.rot=+document.getElementById('rot').value;render();});
+document.getElementById('wipe').addEventListener('input',e=>{
+  P.wipe=+e.target.value/100;
+  document.getElementById('wipeVal').textContent = P.wipe>0? Math.round(P.wipe*100)+'%':'kapalı';
+  render();
+});
+
+/* renk kutucukları */
+const COLORS=['#f4f0e8','#111214','#8a8f98','#2f3b57','#b1402f','#3a5a40','#e4c04a','#d98bb0'];
+const swWrap=document.getElementById('swatches');
+COLORS.forEach((col,i)=>{
+  const d=document.createElement('div'); d.className='sw'+(i===0?' on':'');
+  d.style.background=col; d.title=col;
+  d.onclick=()=>{
+    document.querySelectorAll('.sw').forEach(s=>s.classList.remove('on'));
+    d.classList.add('on'); P.color=col; setBase(makeTee(col));
+  };
+  swWrap.appendChild(d);
+});
+
+/* dosya yüklemeleri */
+const baseInput=document.getElementById('baseInput');
+const designInput=document.getElementById('designInput');
+baseInput.addEventListener('change',e=>{
+  const f=e.target.files[0]; if(!f) return;
+  const fr=new FileReader();
+  fr.onload=()=>{const img=new Image();
+    img.onload=()=>setBase(img);
+    img.onerror=()=>{hint.style.display='block';hint.textContent='Kumaş görseli açılamadı — başka bir dosya dene.';};
+    img.src=fr.result;};
+  fr.onerror=()=>{hint.style.display='block';hint.textContent='Dosya okunamadı.';};
+  fr.readAsDataURL(f);
+});
+designInput.addEventListener('change',e=>{
+  const f=e.target.files[0]; if(!f) return;
+  const fr=new FileReader();
+  fr.onload=()=>{const img=new Image();
+    img.onload=()=>{P.design=img; hint.style.display='block';
+      hint.textContent='Tasarımı sürükle · Boyut sürgüsüyle ölçekle'; render();
+      setTimeout(()=>{hint.style.display='none';},2500);};
+    img.onerror=()=>{hint.style.display='block';hint.textContent='PNG açılamadı — dosya bozuk olabilir, başka bir görsel dene.';};
+    img.src=fr.result;};
+  fr.onerror=()=>{hint.style.display='block';hint.textContent='Dosya okunamadı.';};
+  fr.readAsDataURL(f);
+});
+
+function resetPlacement(){
+  P.place={x:0.5,y:0.46,scale:1,rot:0};
+  document.getElementById('scale').value=100; document.getElementById('scaleVal').textContent='100';
+  document.getElementById('rot').value=0; document.getElementById('rotVal').textContent='0°';
+  render();
+}
+
+/* ── dışa aktar: tam çözünürlükte, sürgüsüz ──────────────────────── */
+function exportPNG(){
+  if(!P.baseFull){ return; }
+  const fw=P.baseFull.width, fh=P.baseFull.height;
+  const data=composite(P.baseFull,fw,fh,false);
+  const o=document.createElement('canvas'); o.width=fw; o.height=fh;
+  o.getContext('2d').putImageData(data,0,0);
+  o.toBlob(b=>{
+    const a=document.createElement('a');
+    a.href=URL.createObjectURL(b);
+    a.download='truefold-mockup.png';
+    a.click();
+  },'image/png');
+}
+
+/* başlat */
+setBase(makeTee('#f4f0e8'));
+</script>
+</body>
+</html>
